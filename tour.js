@@ -25,7 +25,7 @@ export function place(W,S,seg,v,time,asp,sx=0,sy=0,calm=false){const p=(v-seg.a)
   c.fov=k[7]*(1+nr*(S.routes?.42:.62-.34*inn+(seg.pf||0)));const close=seg.id==='grotto'?.3:1;c.position.set(k[1],Math.max(k[2]+Math.sin(time*.45)*.05*sway*close,.9),k[3]);
   c.lookAt(k[4]+Math.sin(time*.31)*.25*sway*close,k[5]*(1-nr*(S.map?0:.25)),k[6]);c.rotateY((seg.yaw?seg.yaw[2]*ss(seg.yaw[0],seg.yaw[1],p):0)*(1-nr)-sx*.055);c.rotateX(-sy*.03);W.exposure.value=k[8];
   // snow squall between places
-  const e=22,edge=Math.max(seg===SEGS[0]?0:1-ss(0,e,v-seg.a),seg===SEGS[SEGS.length-1]?0:1-ss(0,e,seg.b-v));W.white.value=W.clear?0:edge;const o=SEGS[SEGS.indexOf(seg)+(p<.5?-1:1)];W.whiteCol.setRGB(...(seg.dark||o?.dark?[.17,.22,.29]:[.80,.87,.92]));
+  const e=22,edge=Math.max(seg===SEGS[0]?0:1-ss(0,e,v-seg.a),seg===SEGS[SEGS.length-1]?0:1-ss(0,e,seg.b-v));W.white.value=W.clear?0:edge*(W.soft??1);const o=SEGS[SEGS.indexOf(seg)+(p<.5?-1:1)];W.whiteCol.setRGB(...(seg.dark||o?.dark?[.17,.22,.29]:[.80,.87,.92]));
   if(S.city){S.city.head.value=ss(.42,1.02,p);S.city.wid.value=asp<1?.0030:.0022}
   if(S.routes){const n=seg.route[0],h=e0/.97;for(const [r,o] of Object.entries(S.routes)){o.m.visible=n==='all'||r===n;o.m.material.uniforms.uHead.value=n==='all'?1:h;o.m.material.uniforms.uW.value=asp<1?.0026:.0019}
     const show=['irk','ust','bai','ela','mrs','huzhir'];c.updateMatrixWorld();c.matrixWorldInverse.copy(c.matrixWorld).invert();c.updateProjectionMatrix();const w=asp<1?1.36:Math.min(.66,.98/asp),lh=w*asp*330/1024,put=[],top=asp<1?.72:.97;

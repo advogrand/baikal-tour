@@ -33,19 +33,22 @@ const ready=()=>$('#load').classList.add('off'),pct=x=>$('#pct').textContent=Mat
 async function live(){
   await Promise.race([Promise.all([document.fonts.load('700 40px Unbounded','По льду'),document.fonts.load('600 40px Onest','Хужир')]),new Promise(r=>setTimeout(r,4000))]);
   const{createWorld}=await import('./world.js'),W=await createWorld($('#gl'),{dpr:still?+(qs.get('dpr')||1):0,onProgress:pct}),st=$('#stage');
-  const size=()=>W.resize(st.clientWidth,st.clientHeight);size();addEventListener('resize',size);const asp=()=>st.clientWidth/st.clientHeight;
+  const size=()=>W.resize(st.clientWidth,st.clientHeight);size();if(still)addEventListener('resize',size);const asp=()=>st.clientWidth/st.clientHeight;
   if(still){W.clear=qs.has('clear');$('#load').remove();window.__shot=async s=>{let[v,t]=s.split(',').map(Number);if(s.includes(':')){const[a,b]=s.split(':'),g=SEGS.find(x=>x.id===a);v=g.a+g.vh*+b;t=NaN}const g=find(v),S=await W.site(g.site);text(v);place(W,S,g,v,t||3+v*.02,asp(),0,0,qs.has('calm'));W.render(S,t||3+v*.02);W.R.getContext().finish()};return}
   await W.site('shaman');
-  const sc_={};let at_='';W.top=W.scale;
-  let last=0,t0=0,n=0,acc=0,frames=0,cur=pos(),mx=0,my=0,sx=0,sy=0;addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1}});
+  const sc_={};let at_='',redo=0,held=null;W.top=W.scale;W.soft=.3; // live 3D melts one place into the next, so it needs only a light squall
+  addEventListener('resize',()=>{redo=1});let last=0,t0=0,n=0,acc=0,frames=0,cur=pos(),mx=0,my=0,sx=0,sy=0;addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1}});
   const tick=now=>{requestAnimationFrame(tick);if(document.hidden||fly.getBoundingClientRect().bottom<0){last=0;return}if(!last){last=now;t0||=now;return}const raw=now-last,dt=Math.min(raw,100)/1000;last=now;
     const tg=pos();if(jump||Math.abs(tg-cur)>700){cur=tg;jump=0}cur+=(tg-cur)*(calm?1:1-Math.exp(-dt*4.2));const f=1-Math.exp(-dt*2.5);sx+=(mx-sx)*f;sy+=(my-sy)*f;const time=(now-t0)/1000,g=find(cur);text(cur);
-    if(g.site!==at_){at_=g.site;n=acc=0;const k=sc_[at_]??=W.top;if(k!==W.scale){W.setScale(k);size()}}const S=W.cache[g.site]?.v;if(!S){W.site(g.site);W.white.value=1;const h=W.cache.shaman.v;W.render(h,time);return}
-    place(W,S,g,cur,time,asp(),sx,sy,calm);W.render(S,calm?3:time);
+    // resizing empties the canvas, so it only ever happens right before a render
+    const S=W.cache[g.site]?.v;if(!S){W.site(g.site);if(redo){redo=0;size()}const h=held||{S:W.cache.shaman.v,g:SEGS[0]};place(W,h.S,h.g,Math.min(Math.max(cur,h.g.a),h.g.b-.01),time,asp(),sx,sy,calm);W.render(h.S,calm?3:time);return}
+    if(held&&held.g!==g)W.snap();held={S,g};
+    if(g.site!==at_){at_=g.site;n=acc=0;const k=sc_[at_]??=W.top;if(k!==W.scale){W.setScale(k);redo=1}}if(redo){redo=0;size()}
+    W.mix.value=Math.max(0,W.mix.value-dt/.6);place(W,S,g,cur,time,asp(),sx,sy,calm);W.render(S,calm?3:time);
     // slower GPU: lower the resolution step by step
-    if(++frames>20&&raw<400){acc+=raw;if(++n===45){const ms=acc/n;if(ms>24&&W.scale>.6){W.setScale(sc_[at_]=Math.max(.6,W.scale*(ms>45?.7:.84)));size()}n=acc=0}}if(frames===3)ready()};
+    if(++frames>20&&raw<400){acc+=Math.min(raw,120);if(++n===45){const ms=acc/n;if(ms>24&&W.scale>.6){W.setScale(sc_[at_]=Math.max(.6,W.scale*(ms>45?.7:.84)));redo=1}n=acc=0}}if(frames===3)ready()};
   requestAnimationFrame(tick);
-  for(const s of['city','map','road','hotel','hoboy','grotto','ogoy','bath']){await new Promise(r=>setTimeout(r,500));const S=await W.site(s);W.warm(S)}
+  for(const s of['city','map','road','hotel','hoboy','grotto','ogoy','bath']){await new Promise(r=>setTimeout(r,500));await W.warm(await W.site(s))}
 }
 // The film is cut into chapters. Files stay in memory, but only three players live at a time: phones have few video decoders.
 async function movie(){

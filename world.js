@@ -26,6 +26,8 @@ export async function createWorld(canvas,{q=1,onProgress=()=>{},dpr}={}){
   // ---- shared pieces
   const iceG=new T.RingGeometry(.01,60000,96,60);{const p=iceG.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),r=Math.hypot(x,y),k=Math.pow(r/60000,5);p.setXYZ(i,x*k,0,-y*k)}}
   const domeG=new T.SphereGeometry(10,48,24);
+  // two giant triangles under the camera break clipping on some GPUs and flash across the view, so the lake is a grid, finer near the middle
+  const lakeG=()=>{const g=new T.PlaneGeometry(2,2,40,40),p=g.attributes.position;for(let i=0;i<p.count;i++)p.setXY(i,Math.sign(p.getX(i))*Math.abs(p.getX(i))**4*45000,Math.sign(p.getY(i))*Math.abs(p.getY(i))**4*30000);return g};
   const meshOf=b=>{const [nv,nt]=new Uint32Array(b,0,2);let o=8;const p16=new Int16Array(b,o,nv*4);o+=nv*8;const n8=new Int8Array(b,o,nv*4);o+=nv*4;const c8=new Uint8Array(b,o,nv*4);o+=nv*4;const ix=new Uint32Array(b,o,nt*3);return{nv,p16,n8,c8,ix}};
   const bakeSky=(U,c)=>{const n=c.skySize||3072,rt=new T.WebGLRenderTarget(n,n/2,{type:HF,depthBuffer:false,generateMipmaps:true,minFilter:T.LinearMipmapLinearFilter,wrapS:T.RepeatWrapping});pass(Q(S.skyBake,{uSun:U.uSun,uSkySun:{value:c.skySun?dirOf(...c.skySun):U.uSun.value},uNight:U.uNight,uCloud:{value:c.cloud||0},uNoGround:{value:c.noGround||0},tNoise:U.tNoise}),rt);U.tSky.value=rt.texture};
   const baseU=c=>({uSun:{value:dirOf(...c.sun)},uSunCol:{value:new T.Color(...c.sunCol)},uTime,uDeep:{value:0},uNight:{value:c.night||0},uIce:{value:c.ice||0},uGrass:{value:c.grass||0},uSnow:{value:c.snow||0},uBub:{value:c.bub||0},uRing:{value:new T.Vector4(...(c.ring||[0,0,1,2]))},tNoise:{value:tNoise},tSky:{value:null},tShadow:{value:null},uShadowM:{value:new T.Matrix4()}});
@@ -113,7 +115,7 @@ export async function createWorld(canvas,{q=1,onProgress=()=>{},dpr}={}){
     const f=await hotelFiles,bu={...U,tWood:{value:f.w},tLinen:{value:f.l},uDusk:{value:night?.10:.62},uLamp:{value:night?1.25:1.35}},mats={},mat=k=>mats[k]??=raw(S.bake.v,S.bake.f,{...bu,uM:{value:f.geo[k].m}},DS),put=(k,x=0)=>{const m=new T.Mesh(f.geo[k].g,mat(k));m.position.x=x;s.add(m)};
     for(const k of['e','i','g','d','q','G_strip','G_lamp','G_spot','G_tub','G_porch','G_win2'])put(k);for(const x of[-10.6,10.6]){put('n',x);put('d',x);put('G_tub',x)}
     for(const g of[f.tg,f.rg]){const m=new T.Mesh(g,raw(S.terrain.v,S.terrain.f.replace('if(vP.y<-.6) discard;',''),U,DS));m.frustumCulled=false;s.add(m)}
-    const lg=new T.PlaneGeometry(90000,60000).rotateX(-Math.PI/2);lg.translate(0,Y+.02,30000+36);s.add(new T.Mesh(lg,raw(S.lake.v,S.lake.f,U,DS)));
+    const lg=lakeG().rotateX(-Math.PI/2);lg.translate(0,Y+.02,30000+36);s.add(new T.Mesh(lg,raw(S.lake.v,S.lake.f,U,DS)));
     const ps=new T.Shape([[-2.18,.1],[2.18,.1],[2.18,3.6],[.1,5.42],[-.1,5.42],[-2.18,3.6]].map(p=>new T.Vector2(...p))),pg=new T.ShapeGeometry(ps);pg.translate(0,0,-1.04);const pm=new T.Mesh(pg,raw(S.pane.v,S.pane.f,U,{...DS,transparent:true,depthWrite:false}));pm.renderOrder=14;s.add(pm);
     const puff=(kind,at,sz,n,col,o)=>{const g=new T.InstancedBufferGeometry();const q=new T.PlaneGeometry(1,1);g.setAttribute('position',q.attributes.position);g.setAttribute('uv',q.attributes.uv);g.setIndex(q.index);const A=new Float32Array(n*4);for(let i=0;i<n;i++){A[i*4]=i/n;for(let j=1;j<4;j++)A[i*4+j]=Math.abs(Math.sin(i*12.9898+j*78.233)*43758.5453)%1}g.setAttribute('aS',new T.InstancedBufferAttribute(A,4));g.instanceCount=n;const m=new T.Mesh(g,raw(S.puff.v,S.puff.f,{uTime,uKind:{value:kind},uAt:{value:new T.Vector3(...at)},uSz:{value:new T.Vector4(...sz)},uC:{value:new T.Color(...col)},tNoise:U.tNoise,uLamp:bu.uLamp},{transparent:true,depthWrite:false,blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor}));m.frustumCulled=false;m.renderOrder=o;s.add(m)};
     puff(0,[-.42,.74,2.25],[.40,0,0,0],2,[1,1,1],16);const st=night?[.16,.15,.15]:[.42,.40,.42];puff(1,[-4.05,1.0,1.75],[.75,2.3,.55,.10],14,st,15);puff(1,[-17.5,4.2,-11.7],[.8,7,.1,.07],16,night?[.10,.11,.13]:[.34,.35,.40],15);
@@ -122,7 +124,7 @@ export async function createWorld(canvas,{q=1,onProgress=()=>{},dpr}={}){
   // ---- post
   const uPx={value:900},B=[0,1,2,3,4,5].map(()=>new T.WebGLRenderTarget(4,4,{type:HF,depthBuffer:false}));
   const cp=Q(S.copy,{t:{value:null}}),dn=Q(S.down,{t:{value:null},px:{value:new T.Vector2()},first:{value:0}}),upm=Q(S.up,{t:{value:null},px:{value:new T.Vector2()}});upm.blending=T.CustomBlending;upm.blendSrc=T.OneFactor;upm.blendDst=T.OneFactor;upm.transparent=true;
-  const fin=Q(S.final,{t:{value:main.texture},b:{value:B[0].texture},uExp:{value:1},uTime,uFade:{value:1},uWhite:{value:0},uWhiteCol:{value:new T.Color(.80,.87,.92)},tNoise:{value:tNoise},uRes:{value:new T.Vector2()}});
+  const fin=Q(S.final,{t:{value:main.texture},b:{value:B[0].texture},uExp:{value:1},uTime,uFade:{value:1},uMix:{value:0},tPrev:{value:null},uWhite:{value:0},uWhiteCol:{value:new T.Color(.80,.87,.92)},tNoise:{value:tNoise},uRes:{value:new T.Vector2()}});
   let W=0,H=0;
   function resize(w,h){W=Math.round(w*pr);H=Math.round(h*pr);R.setPixelRatio(1);R.setSize(W,H,false);main.setSize(W,H);refl.setSize(W>>1,H>>1);grab.setSize(W>>1,H>>1);B.forEach((b,i)=>b.setSize(Math.max(2,W>>i+1),Math.max(2,H>>i+1)));cam.aspect=w/h;uPx.value=H;fin.uniforms.uRes.value.set(W,H)}
   const refM=new T.Matrix4().makeScale(1,-1,1),flipX=new T.Matrix4().makeScale(-1,1,1);
@@ -133,8 +135,16 @@ export async function createWorld(canvas,{q=1,onProgress=()=>{},dpr}={}){
       R.setRenderTarget(main);R.clear();R.render(s.far,cam);R.render(s.ground,cam);cp.uniforms.t.value=main.texture;pass(cp,grab);R.setRenderTarget(main);R.render(s.slabs,cam);R.render(s.fx,cam)}
     let src=main;for(let i=0;i<B.length;i++){dn.uniforms.t.value=src.texture;dn.uniforms.px.value.set(1/src.width,1/src.height);dn.uniforms.first.value=i?0:1;pass(dn,B[i]);src=B[i]}
     for(let i=B.length-1;i>0;i--){upm.uniforms.t.value=B[i].texture;upm.uniforms.px.value.set(1/B[i].width,1/B[i].height);pass(upm,B[i-1])}pass(fin,null)}
-  const warm=s=>{const sc=pr;if(!s||s.warm)return;s.warm=1;for(const x of s.map?[s.scene]:[s.far,s.ground,s.slabs,s.fx])R.compile(x,cam)};
-  return{T,R,cam,site,cache,resize,render,warm,get title(){return title},setScale(k){pr=k},get scale(){return pr},exposure:fin.uniforms.uExp,white:fin.uniforms.uWhite,whiteCol:fin.uniforms.uWhiteCol.value}
+  // keep the picture on screen as a texture, so the next place can melt in over it
+  let snaps=[0,1].map(()=>new T.WebGLRenderTarget(4,4,{depthBuffer:false}));
+  const snap=()=>{const r=snaps[1];r.setSize(W,H);pass(fin,r);fin.uniforms.tPrev.value=r.texture;fin.uniforms.uMix.value=1;snaps.reverse()};
+  // compile and upload a place ahead of time, a piece per frame, so that arriving there does not stall
+  const tiny=new T.WebGLRenderTarget(4,4,{type:HF}),frame=()=>new Promise(r=>requestAnimationFrame(r));
+  const warm=async s=>{if(!s||s.warm)return;s.warm=1;const L=s.map?[s.scene]:[s.far,s.ground,s.slabs,s.fx],tx=new Set;
+    for(const x of L){R.setRenderTarget(tiny);const p=R.compileAsync(x,cam);R.setRenderTarget(null);await p;x.traverse(o=>{for(const u of Object.values(o.material?.uniforms||{}))if(u.value?.isTexture&&!u.value.isRenderTargetTexture&&u.value.image)tx.add(u.value)})}
+    for(const t of tx){await frame();R.initTexture(t)}
+    for(const x of L){await frame();R.setRenderTarget(tiny);R.render(x,cam);R.setRenderTarget(null)}};
+  return{T,R,cam,site,cache,resize,render,warm,snap,mix:fin.uniforms.uMix,get title(){return title},setScale(k){pr=k},get scale(){return pr},exposure:fin.uniforms.uExp,white:fin.uniforms.uWhite,whiteCol:fin.uniforms.uWhiteCol.value}
 }
 // real file sizes, so the loader shows bytes received
 const BYTES={'cracks.webp':1129914,'tilt.webp':34806,'noise.webp':2336850,'bubbles.webp':110466,'rockn.webp':582712,'rock.json':3035383,'dem.json':557351};

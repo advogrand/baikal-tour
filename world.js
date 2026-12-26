@@ -124,7 +124,7 @@ export async function createWorld(canvas,{q=1,onProgress=()=>{},dpr}={}){
   // ---- post
   const uPx={value:900},B=[0,1,2,3,4,5].map(()=>new T.WebGLRenderTarget(4,4,{type:HF,depthBuffer:false}));
   const cp=Q(S.copy,{t:{value:null}}),dn=Q(S.down,{t:{value:null},px:{value:new T.Vector2()},first:{value:0}}),upm=Q(S.up,{t:{value:null},px:{value:new T.Vector2()}});upm.blending=T.CustomBlending;upm.blendSrc=T.OneFactor;upm.blendDst=T.OneFactor;upm.transparent=true;
-  const fin=Q(S.final,{t:{value:main.texture},b:{value:B[0].texture},uExp:{value:1},uTime,uFade:{value:1},uMix:{value:0},tPrev:{value:null},uWhite:{value:0},uWhiteCol:{value:new T.Color(.80,.87,.92)},tNoise:{value:tNoise},uRes:{value:new T.Vector2()}});
+  const fin=Q(S.final,{t:{value:main.texture},b:{value:B[0].texture},uExp:{value:1},uTime,uFade:{value:1},uWhite:{value:0},uWhiteCol:{value:new T.Color(.80,.87,.92)},tNoise:{value:tNoise},uRes:{value:new T.Vector2()}});
   let W=0,H=0;
   function resize(w,h){W=Math.round(w*pr);H=Math.round(h*pr);R.setPixelRatio(1);R.setSize(W,H,false);main.setSize(W,H);refl.setSize(W>>1,H>>1);grab.setSize(W>>1,H>>1);B.forEach((b,i)=>b.setSize(Math.max(2,W>>i+1),Math.max(2,H>>i+1)));cam.aspect=w/h;uPx.value=H;fin.uniforms.uRes.value.set(W,H)}
   const refM=new T.Matrix4().makeScale(1,-1,1),flipX=new T.Matrix4().makeScale(-1,1,1);
@@ -135,16 +135,13 @@ export async function createWorld(canvas,{q=1,onProgress=()=>{},dpr}={}){
       R.setRenderTarget(main);R.clear();R.render(s.far,cam);R.render(s.ground,cam);cp.uniforms.t.value=main.texture;pass(cp,grab);R.setRenderTarget(main);R.render(s.slabs,cam);R.render(s.fx,cam)}
     let src=main;for(let i=0;i<B.length;i++){dn.uniforms.t.value=src.texture;dn.uniforms.px.value.set(1/src.width,1/src.height);dn.uniforms.first.value=i?0:1;pass(dn,B[i]);src=B[i]}
     for(let i=B.length-1;i>0;i--){upm.uniforms.t.value=B[i].texture;upm.uniforms.px.value.set(1/B[i].width,1/B[i].height);pass(upm,B[i-1])}pass(fin,null)}
-  // keep the picture on screen as a texture, so the next place can melt in over it
-  let snaps=[0,1].map(()=>new T.WebGLRenderTarget(4,4,{depthBuffer:false}));
-  const snap=()=>{const r=snaps[1];r.setSize(W,H);pass(fin,r);fin.uniforms.tPrev.value=r.texture;fin.uniforms.uMix.value=1;snaps.reverse()};
   // compile and upload a place ahead of time, a piece per frame, so that arriving there does not stall
   const tiny=new T.WebGLRenderTarget(4,4,{type:HF}),frame=()=>new Promise(r=>requestAnimationFrame(r));
   const warm=async s=>{if(!s||s.warm)return;s.warm=1;const L=s.map?[s.scene]:[s.far,s.ground,s.slabs,s.fx],tx=new Set;
     for(const x of L){R.setRenderTarget(tiny);const p=R.compileAsync(x,cam);R.setRenderTarget(null);await p;x.traverse(o=>{for(const u of Object.values(o.material?.uniforms||{}))if(u.value?.isTexture&&!u.value.isRenderTargetTexture&&u.value.image)tx.add(u.value)})}
     for(const t of tx){await frame();R.initTexture(t)}
     for(const x of L){await frame();R.setRenderTarget(tiny);R.render(x,cam);R.setRenderTarget(null)}};
-  return{T,R,cam,site,cache,resize,render,warm,snap,mix:fin.uniforms.uMix,get title(){return title},setScale(k){pr=k},get scale(){return pr},exposure:fin.uniforms.uExp,white:fin.uniforms.uWhite,whiteCol:fin.uniforms.uWhiteCol.value}
+  return{T,R,cam,site,cache,resize,render,warm,get title(){return title},setScale(k){pr=k},get scale(){return pr},exposure:fin.uniforms.uExp,white:fin.uniforms.uWhite,whiteCol:fin.uniforms.uWhiteCol.value}
 }
 // real file sizes, so the loader shows bytes received
 const BYTES={'cracks.webp':1129914,'tilt.webp':34806,'noise.webp':2336850,'bubbles.webp':110466,'rockn.webp':582712,'rock.json':3035383,'dem.json':557351};
